@@ -60,4 +60,12 @@ boot().catch((e) => {
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // A new version took over. Reload into it at a calm moment (title/Base), never mid-run.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const calm = () => !document.querySelector('.modal-back') && (document.querySelector('.title-screen') || document.querySelector('.nav [data-to="hq"].on'));
+      if (calm()) { location.reload(); return; }
+      const t = setInterval(() => { if (calm()) { clearInterval(t); location.reload(); } }, 1500);
+    });
+  }
 }
