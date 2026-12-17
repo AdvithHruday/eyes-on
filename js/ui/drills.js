@@ -1,5 +1,6 @@
 // Mini-games: Flicker (change detection), Radar (spatial span), Kim's Game (what's missing).
 import { TUNING, QA } from '../config.js';
+import { UNIT } from '../engine/questions.js';
 import { generateScene, mutateScene, renderScene, objectSVG, themeVocabulary, confusableWith } from '../engine/scene.js';
 import { OBJECTS } from '../art/registry.js';
 import { nudgeRating } from '../engine/scoring.js';
@@ -72,8 +73,9 @@ function flickerTrial(base, mut, { label, n, of, evalMode }) {
       const k = r.width / 600;
       const hl = el(`<div class="change-box" style="left:${(box.x0 - 8) * k}px;top:${(box.y0 - 8) * k}px;width:${(box.x1 - box.x0 + 16) * k}px;height:${(box.y1 - box.y0 + 16) * k}px"></div>`);
       stage.appendChild(hl);
-      const what = OBJECTS[mut.change.id].label;
-      const desc = mut.change.kind === 'color' ? `The ${what} changed colour.` : mut.change.kind === 'remove' ? `The ${what} disappeared.` : `A ${what} appeared.`;
+      const ob = OBJECTS[mut.change.id], what = ob.label, pl = !!UNIT[ob.id];
+      const an = UNIT[ob.id] ? `A ${UNIT[ob.id]} of ${what}` : `${/^[aeiou]/i.test(what) ? 'An' : 'A'} ${what}`;
+      const desc = mut.change.kind === 'color' ? `The ${what} changed colour.` : mut.change.kind === 'remove' ? `The ${what} ${pl ? 'were' : 'was'} removed.` : `${an} appeared.`;
       $('#msg', s).innerHTML = found ? `<b class="teal display" style="font-size:22px">TALLY · ${(ms / 1000).toFixed(1)}s</b><br>${esc(desc)}` : `<b class="red display" style="font-size:22px">NO JOY</b><br>${esc(desc)}`;
       if (found) { sfx.correct(2); haptic('success'); } else { sfx.wrong(); haptic('error'); }
       await sleep(found ? 1500 : 2300);

@@ -99,6 +99,7 @@ async function runEval() {
       const scene = generateScene({ seed: seed + ':r1', theme: themesA[0], count: 10, maxPerType: 1 });
       await glimpse(scene, { title: label, subtitle: 'RECON PHOTO', ms: TUNING.glimpseMs });
       const rec = await recallStep(scene, { title: `${label} · RECALL` });
+      if (!rec) return go('hq');
       const qs = buildQuestions(scene, { n: 6, seed: seed + ':q1', focus: missedTypes(scene, rec), cbSafe: P().settings.cbSafe, mix: { color: 3, number: 1, count: 2 } });
       const ans = await askQuestions(scene, qs, { feedback: 'deferred', confidence: true });
       if (!ans) return go('hq');
@@ -194,6 +195,8 @@ export function showReport(entry, prev, res = null) {
       : `Your confidence and accuracy are loosely linked (sure: ${Math.round(c.sureAcc * 100)}% right, guessing: ${Math.round(c.unsureAcc * 100)}% right). Training helps you learn when to trust your eyes.`;
   } else if (c.sureN >= 3 && c.sureAcc !== null) {
     calibLine = `You answered almost everything as "sure" and were right ${Math.round(c.sureAcc * 100)}% of the time.`;
+  } else if (c.unsureN >= 3 && c.unsureAcc !== null) {
+    calibLine = `You marked almost everything as a guess, yet were right ${Math.round(c.unsureAcc * 100)}% of the time. Trust your eyes more: confident correct answers score higher.`;
   }
   const trend = prev ? entry.total - prev.total : null;
   const s = mount(`

@@ -52,7 +52,7 @@ export function scoreEvaluation(rounds) {
   const dp = dPrime(hits, sig.length, fas, noi.length);
   const dpMax = dPrime(sig.length, sig.length, 0, noi.length);
   const intrPenalty = Math.min(6, 2 * (rounds.recon?.intrusions || 0));
-  const discipline = Math.max(0, 20 * clamp01(dp / dpMax) - intrPenalty);
+  const discipline = (sig.length && noi.length && dpMax > 0) ? Math.max(0, 20 * clamp01(dp / dpMax) - intrPenalty) : 0;
 
   const change = 20 * avg((rounds.flicker?.trials || []).map((tr) =>
     tr.found ? Math.max(0.35, Math.min(1, 1 - (tr.ms - 2000) / 16000)) : 0));

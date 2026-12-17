@@ -81,8 +81,8 @@ export async function glimpse(scene, { title = 'RECON', subtitle = '', ms = 1000
 export function recallStep(scene, { allowSkip = false, title = 'DEBRIEF', hint = '' } = {}) {
   return new Promise((resolve) => {
     const s = mount(`
-      <div class="eyebrow">${esc(title)}</div>
-      <h2 class="mt8">What did you see?</h2>
+      <div class="row"><button class="icon-btn" data-act="quit" aria-label="Quit">${ICON.close}</button><div class="eyebrow grow" style="text-align:right">${esc(title)}</div></div>
+      <h2 class="mt12">What did you see?</h2>
       <p class="mt8">${hint || 'List every object you remember, one at a time. Typos are fine.'}</p>
       <div class="chips" id="chips"></div>
       <div class="recall-input mt12">
@@ -116,6 +116,7 @@ export function recallStep(scene, { allowSkip = false, title = 'DEBRIEF', hint =
     });
     setTimeout(() => input.focus(), 350);
     on(s, {
+      quit: () => confirmQuit(() => resolve(null)),
       add: () => { addEntry(); input.focus(); },
       done: () => {
         addEntry();
@@ -266,7 +267,7 @@ export function reviewHtml(answers) {
     const q = a.q;
     const yours = q.kind === 'locate' ? `area ${Number(a.value) + 1}` : (q.options.find((o) => String(o.value) === String(a.value))?.label ?? a.value);
     const right = q.kind === 'locate' ? `area ${Number(q.answer) + 1}` : correctText(q);
-    return `<div class="r ${a.correct ? 'ok' : 'no'}"><span class="m">${a.correct ? '✓' : '✕'}</span><div class="grow">${esc(q.prompt.replace(' Tap its area.', ''))}
+    return `<div class="r ${a.correct ? 'ok' : 'no'}"><span class="m">${a.correct ? '✓' : '✕'}</span><div class="grow">${esc(q.prompt.replace(' Tap the area.', ''))}
       <small>${a.correct ? esc(right) : `You: ${esc(yours)} · Answer: ${esc(right)}`}</small></div></div>`;
   }).join('')}</div>`;
 }

@@ -2,7 +2,7 @@
 import { APP, TUNING } from '../config.js';
 import { generateScene } from '../engine/scene.js';
 import { buildQuestions } from '../engine/questions.js';
-import { recallScore } from '../engine/recall.js';
+import { recallScore, matchRecall } from '../engine/recall.js';
 import { nudgeRating } from '../engine/scoring.js';
 import { MISSIONS, THEATERS, starsFor, missionUnlocked } from '../data/missions.js';
 import { P, update, today, daysBetween, rememberSeed } from '../core/store.js';
@@ -72,6 +72,7 @@ export async function playMission(idx) {
   const scene = generateScene({ seed: m.seed, theme: m.theme, count: m.count, maxPerType: m.maxPerType });
   await glimpse(scene, { title: `MISSION ${m.number}`, subtitle: m.title.toUpperCase(), ms: TUNING.glimpseMs });
   const recall = await recallStep(scene, { allowSkip: true, title: `MISSION ${m.number} · DEBRIEF`, hint: 'List what you saw for bonus XP. Questions will focus on what you miss.' });
+  if (!recall) return go('campaign');
   const attempt = (P().missions[m.id]?.plays || 0) + 1;
   const qs = buildQuestions(scene, { n: 10, seed: `${m.seed}:a${attempt}:${freshSeed()}`, focus: missedTypes(scene, recall), cbSafe: P().settings.cbSafe });
   const answers = await askQuestions(scene, qs, { feedback: 'instant' });
@@ -169,9 +170,11 @@ async function playDaily() {
   update((p) => { p.daily[day] = { done: false, started: true }; });
   const scene = generateScene({ seed: d.seed, theme: d.theme, count: d.count, maxPerType: d.maxPerType });
   await glimpse(scene, { title: `DAILY #${d.n}`, subtitle: `DAILY RECON ${day}`, ms: TUNING.glimpseMs });
-  const recall = await recallStep(scene, { title: `DAILY #${d.n} · DEBRIEF` });
+  const recallRaw = await recallStep(scene, { title: `DAILY #${d.n} · DEBRIEF` });
+  const recall = recallRaw || matchRecall('', scene);
   const qs = buildQuestions(scene, { n: 10, seed: d.seed + ':q', focus: missedTypes(scene, recall), cbSafe: P().settings.cbSafe });
-  let answers = await askQuestions(scene, qs, { feedback: 'deferred' });
+  // Quitting at any point counts the remaining questions as misses — the scene was already seen.
+  let answers = recallRaw ? await askQuestions(scene, qs, { feedback: 'deferred' }) : null;
   if (!answers) answers = qs.map((q) => ({ q, value: null, correct: false })); // quitting counts as a miss — the scene was already seen
   const correct = answers.filter((a) => a.correct).length;
   const grid = answers.map((a) => (a.correct ? '🟩' : '🟥')).join('');
@@ -249,6 +252,7 @@ export function challengeIntro(ch) {
       const scene = generateScene({ seed: ch.seed, theme: ch.theme, count: ch.count, maxPerType: ch.maxPerType });
       await glimpse(scene, { title: 'CHALLENGE', subtitle: ch.label.toUpperCase(), ms: TUNING.glimpseMs });
       const recall = await recallStep(scene, { allowSkip: true, title: 'CHALLENGE · DEBRIEF' });
+      if (!recall) return go('hq');
       const qs = buildQuestions(scene, { n: ch.total, seed: ch.seed + ':ch:' + freshSeed(), focus: missedTypes(scene, recall), cbSafe: P().settings.cbSafe });
       const answers = await askQuestions(scene, qs, { feedback: 'instant' });
       if (!answers) return go('hq');

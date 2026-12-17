@@ -1,5 +1,6 @@
 // Boot: routes, intro, deep links, service worker.
-import { routes, go } from './ui/router.js';
+import { routes, go, consumeSwallowedPop } from './ui/router.js';
+import { currentScreen } from './ui/dom.js';
 import { P } from './core/store.js';
 import { unlockAudio } from './core/audio.js';
 import { studioIntro, titleScreen, onboarding, hq, campaign, record } from './ui/hq.js';
@@ -22,8 +23,21 @@ Object.assign(routes, {
 
 document.documentElement.classList.toggle('reduce-motion', !!P().settings.reduceMotion);
 document.addEventListener('pointerdown', unlockAudio, { capture: true });
-// Android back button / browser back: return to base rather than leaving the app mid-game.
-window.addEventListener('popstate', () => { if (P().onboarded) go('hq'); });
+// Android back button / browser back. Off Base, router.go keeps one history entry armed, so Back is
+// handled in-game: close a dialog, ask to abort a run (same path as the ✕ button, so no orphaned timers),
+// or step back a screen. On Base nothing is armed, so Back leaves the app as players expect.
+window.addEventListener('popstate', () => {
+  if (consumeSwallowedPop()) return;
+  if (!P().onboarded) return;
+  history.pushState({ eyes: 1 }, '');
+  const openModal = document.querySelector('.modal-back');
+  if (openModal) { const no = openModal.querySelector('[data-act="no"]'); if (no) no.click(); else openModal.remove(); return; }
+  const scr = currentScreen();
+  const btn = scr && (scr.querySelector('[data-act="quit"]') || scr.querySelector('[data-act="back"]') || scr.querySelector('[data-act="home"]'));
+  if (btn) btn.click();
+  else if (document.querySelector('.nav')) go('hq');
+  // otherwise (mid-glimpse or countdown) Back is ignored — the round lasts only seconds.
+});
 
 async function boot() {
   checkMedals();

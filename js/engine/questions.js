@@ -18,6 +18,14 @@ const CAT_WORDS = {
 };
 
 const the = (o) => `the ${o.label}`;
+// Plural-only nouns ("glasses", "keys") need "a pair of …" / "were" to read naturally.
+export const UNIT = { glasses: 'pair', scissors: 'pair', binoculars: 'pair', boots: 'pair', headphones: 'pair', dice: 'pair', keys: 'set' };
+const isPl = (o) => !!UNIT[o.id] && !o.colorPart;
+const be = (o) => (isPl(o) ? 'were' : 'was');
+const aOne = (o) => (UNIT[o.id] ? `a ${UNIT[o.id]} of ${o.label}` : `${/^[aeiou]/i.test(o.label) ? 'an' : 'a'} ${o.label}`);
+// Objects whose fixed-colour parts are large (lenses) ask about the coloured part explicitly.
+const COLOR_ASK = { glasses: 'were the frames of the glasses' };
+const many = (o) => (UNIT[o.id] ? `${UNIT[o.id]}s of ${o.label}` : o.plural);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (o, n) => (n === 1 ? o.label : o.plural);
 
@@ -90,8 +98,8 @@ export function buildQuestions(scene, opts = {}) {
       if (!c.length) return null;
       const t = c[0]; const o = OBJECTS[t.id]; const it = t.items[0];
       use(t.id); usedTargets.set('c:' + t.id, 1);
-      const what = o.colorPart ? `${the(o)}'s ${o.colorPart}` : the(o);
-      return { kind: 'color', skill: 'detail', target: t.id, prompt: `What colour was ${what}?`,
+      const what = COLOR_ASK[o.id] || (o.colorPart ? `was ${the(o)}'s ${o.colorPart}` : `${be(o)} ${the(o)}`);
+      return { kind: 'color', skill: 'detail', target: t.id, prompt: `What colour ${what}?`,
         icon: t.id, options: colorOptions(rng, it.color, o.colors, opts.cbSafe), answer: it.color };
     },
     count: () => {
@@ -102,7 +110,7 @@ export function buildQuestions(scene, opts = {}) {
       if (multi.length && (rng.chance(0.6) || !catChoices.length)) {
         const t = rng.pick(multi); const o = OBJECTS[t.id];
         usedTargets.set('n:' + t.id, 1); use(t.id);
-        return { kind: 'count', skill: 'detail', target: t.id, prompt: `How many ${o.plural} were there?`, icon: t.id,
+        return { kind: 'count', skill: 'detail', target: t.id, prompt: `How many ${many(o)} were there?`, icon: t.id,
           options: numberOptions(rng, t.n, 1), answer: t.n };
       }
       if (catChoices.length) {
@@ -138,7 +146,7 @@ export function buildQuestions(scene, opts = {}) {
           const t = c[0]; usedTargets.set('p:' + t.id, 1); use(t.id);
           const o = OBJECTS[t.id];
           return { kind: 'presence', skill: 'discipline', target: t.id, present: true,
-            prompt: `Was there ${/^[aeiou]/i.test(o.label) ? 'an' : 'a'} ${o.label} in the scene?`, icon: null,
+            prompt: `Was there ${aOne(o)} in the scene?`, icon: null,
             options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], answer: 'yes' };
         }
       }
@@ -146,7 +154,7 @@ export function buildQuestions(scene, opts = {}) {
       if (!lure) return null;
       usedTargets.set('l:' + lure.id, 1);
       return { kind: 'presence', skill: 'discipline', target: lure.id, present: false,
-        prompt: `Was there ${/^[aeiou]/i.test(lure.label) ? 'an' : 'a'} ${lure.label} in the scene?`, icon: null,
+        prompt: `Was there ${aOne(lure)} in the scene?`, icon: null,
         options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], answer: 'no' };
     },
     which: () => {
@@ -165,7 +173,7 @@ export function buildQuestions(scene, opts = {}) {
       if (!c.length) return null;
       const t = c[0]; usedTargets.set('g:' + t.id, 1); use(t.id);
       const o = OBJECTS[t.id];
-      return { kind: 'locate', skill: 'spatial', target: t.id, prompt: `Where was ${the(o)}? Tap its area.`, icon: t.id,
+      return { kind: 'locate', skill: 'spatial', target: t.id, prompt: `Where ${be(o)} ${the(o)}? Tap the area.`, icon: t.id,
         options: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ value: v, label: String(v + 1) })), answer: cellOf(t.items[0]) };
     },
     leftOf: () => {
