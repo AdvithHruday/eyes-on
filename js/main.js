@@ -55,7 +55,10 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  document.getElementById('app').innerHTML = `<div class="screen" style="justify-content:center;text-align:center"><h2>Something went wrong</h2><p class="mt8">${String(e.message || e)}</p><button class="btn mt16" onclick="location.reload()">Reload</button></div>`;
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="screen" style="justify-content:center;text-align:center"><h2>Something went wrong</h2><p class="mt8" id="errmsg"></p><button class="btn mt16" id="errreload">Reload</button></div>';
+  app.querySelector('#errmsg').textContent = String(e?.message || e); // never parsed as HTML
+  app.querySelector('#errreload').addEventListener('click', () => location.reload());
 });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

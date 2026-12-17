@@ -1,6 +1,7 @@
 // Campaign missions, Daily Recon, Quick Recon drill and friend challenges.
 import { APP, TUNING } from '../config.js';
 import { generateScene } from '../engine/scene.js';
+import { THEME_MAP } from '../art/registry.js';
 import { buildQuestions } from '../engine/questions.js';
 import { recallScore, matchRecall } from '../engine/recall.js';
 import { nudgeRating } from '../engine/scoring.js';
@@ -225,7 +226,7 @@ function encodeChallenge(c, score, total) {
 export function decodeChallenge(str) {
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(str))));
-    if (!o.s || !o.t) return null;
+    if (!o.s || !o.t || !THEME_MAP[String(o.t)] || String(o.t) === 'kim') return null; // only real scene themes
     return { seed: String(o.s).slice(0, 80), theme: String(o.t), count: Math.max(4, Math.min(14, Number(o.c) || 8)),
       maxPerType: Math.max(1, Math.min(2, Number(o.m) || 1)), score: Number(o.sc) || 0, total: Number(o.of) || 10,
       from: String(o.n || 'A friend').slice(0, 16), label: String(o.l || 'Challenge').slice(0, 40) };
