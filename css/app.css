@@ -359,3 +359,8 @@ p { margin: 0; line-height: 1.45; color: var(--muted); }
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 .reduce-motion .intro .logo { clip-path: none; }
+
+/* Pre-JS boot pulse (removed by main.js) */
+.boot { position: fixed; inset: 0; display: grid; place-items: center; }
+.boot i { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: #f6b500; animation: bootspin .9s linear infinite; }
+@keyframes bootspin { to { transform: rotate(360deg); } }

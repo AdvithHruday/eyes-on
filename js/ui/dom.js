@@ -20,6 +20,7 @@ let navEl = null;
 /** Swap the visible screen. `cls` adds classes to the .screen element. Returns the new screen element. */
 export function mount(html, { cls = '', nav = null } = {}) {
   const app = document.getElementById('app');
+  document.querySelector('.boot')?.remove();
   const next = el(`<section class="screen ${cls}">${html}</section>`);
   if (current) {
     const old = current;

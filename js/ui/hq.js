@@ -15,14 +15,18 @@ import { go } from './router.js';
 const CALLSIGNS = ['GHOST', 'RAPTOR', 'FALCON', 'NOMAD', 'TALON', 'ECHO', 'BLAZE', 'COMET', 'ONYX', 'SABLE', 'DRIFT', 'JINX', 'RANGER', 'HALO', 'VECTOR', 'ORBIT', 'SPARROW', 'KESTREL', 'STATIC', 'NOVA', 'RIPTIDE', 'CIPHER', 'MIRAGE', 'ARROW'];
 
 /* ---------------- Studio intro ---------------- */
-export function studioIntro() {
+export async function studioIntro() {
+  // Make sure the logo is decoded before the timeline starts (slow networks), but never wait > 2.5s.
+  const img = new Image(); img.src = 'assets/brand/topgun-intro.png';
+  await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
   return new Promise((resolve) => {
     const intro = el(`<div class="intro" role="img" aria-label="${esc(APP.studio)}">
       <div class="glow"></div><div class="grain"></div>
-      <div class="logo-wrap"><div class="streak-line"></div><img class="logo" src="assets/brand/topgun-light-sm.png" alt="TOP GUN"><div class="prod">PRODUCTIONS</div></div>
+      <div class="logo-wrap"><div class="streak-line"></div><img class="logo" src="assets/brand/topgun-intro.png" alt="TOP GUN"><div class="prod">PRODUCTIONS</div></div>
       <div class="presents">PRESENTS</div>
       <button class="skip">SKIP ›</button></div>`);
     document.body.appendChild(intro);
+    document.querySelector('.boot')?.remove();
     let done = false;
     const end = () => {
       if (done) return; done = true;
@@ -37,7 +41,7 @@ export function studioIntro() {
 /* ---------------- Title ---------------- */
 export function titleScreen() {
   const s = mount(`
-    <div class="logo-hero eagle-in"><img src="assets/brand/icon-512.png" alt=""></div>
+    <div class="logo-hero eagle-in"><img src="assets/brand/title-eagle.png" alt=""></div>
     <div class="wordmark">EYES <b>ON</b></div>
     <p class="tag mt12" style="letter-spacing:.2em;font-family:var(--display);text-transform:uppercase;font-size:13px">${esc(APP.tagline)}</p>
     <div class="tap">TAP TO START</div>
