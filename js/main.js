@@ -43,8 +43,9 @@ async function boot() {
   checkMedals();
   const m = location.hash.match(/#c=([A-Za-z0-9+/_-]+)/);
   const challenge = m ? decodeChallenge(m[1]) : null;
-  const seenIntro = sessionStorage.getItem('eyeson.intro');
-  if (!seenIntro) { sessionStorage.setItem('eyeson.intro', '1'); await studioIntro(); }
+  let seenIntro = false;
+  try { seenIntro = !!sessionStorage.getItem('eyeson.intro'); sessionStorage.setItem('eyeson.intro', '1'); } catch { /* storage blocked: show the intro */ }
+  if (!seenIntro) await studioIntro();
   if (challenge) {
     if (!P().callsign) { /* new player from a challenge link: play first, onboard after */ }
     unlockAudio();

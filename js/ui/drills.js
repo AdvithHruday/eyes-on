@@ -199,7 +199,7 @@ export async function radarDrill() {
   const ar = applyRun({ xp: r.span * 15, correct: r.trials.filter((t) => t.ok).length, total: r.trials.length });
   drillDebrief({ title: 'Radar', big: `${r.span}`, sub: 'contacts held (your span)',
     stats: [[`${Math.max(prevBest, r.span)}`, 'Best span'], [`${r.trials.length}`, 'Rounds'], [r.span > prevBest && prevBest ? 'NEW' : '—', 'Record']],
-    res: ar, again: radarDrill, perfect: r.span > prevBest && prevBest > 0,
+    res: ar, again: radarDrill, perfect: r.span > prevBest && prevBest > 0 ? 'best' : false,
     note: 'Most people hold about 4 items in visual working memory at once. Every extra contact is hard-won.' });
 }
 
@@ -249,7 +249,7 @@ function kimRound(scene, seed, { n, of }) {
     sfx.shutter(); haptic('medium');
     $('.timer > i', s).animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: TUNING.glimpseMs, easing: 'linear', fill: 'forwards' });
     const secs = Math.max(1, Math.round(TUNING.glimpseMs / 1000));
-    for (let k = secs; k > 0; k--) { $('#t', s).textContent = k; if (k <= 3) sfx.tick(); await sleep(TUNING.glimpseMs / secs); if (aborted) return; }
+    for (let k = secs; k > 0; k--) { $('#t', s).textContent = k; if (k <= 3) sfx.tick(); await sleep(TUNING.glimpseMs / secs); while (document.hidden && !aborted) await sleep(250); if (aborted) return; }
     $('#t', s).textContent = '0';
     const removed = rng.pick(scene.items);
     stage.innerHTML = '<div class="static"></div>';
@@ -286,7 +286,7 @@ function kimRound(scene, seed, { n, of }) {
 function drillDebrief({ title, big, sub, stats, res, again, perfect, note }) {
   const s = mount(`
     <div class="result-hero"><div class="eyebrow">${esc(title)} · debrief</div>
-      ${perfect ? '<div class="pill gold mt12">New best</div>' : ''}
+      ${perfect ? `<div class="pill gold mt12">${perfect === 'best' ? 'New best' : 'Flawless'}</div>` : ''}
       <div class="big-score mt12">${big}</div><p>${esc(sub)}</p></div>
     <div class="statrow mt16">${stats.map(([v, l]) => `<div class="card stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     ${xpBlock(res)}

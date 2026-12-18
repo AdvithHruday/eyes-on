@@ -57,7 +57,7 @@ export function evaluationIntro() {
     back: () => go('hq'),
     start: () => startEval(false),
     practice: () => startEval(true),
-    resume: () => runEval(),
+    resume: () => { update((p) => { p.evalInProgress.tries = (p.evalInProgress.tries || 0) + 1; }); runEval(); },
     report: () => showReport(lastEval(), null),
   });
 }
@@ -84,7 +84,7 @@ async function interstitial(i) {
 
 async function runEval() {
   const st = () => P().evalInProgress;
-  const seed = st().seed;
+  const seed = st().seed + (st().tries ? ':t' + st().tries : ''); // resumed rounds get fresh scenes
   const rng = makeRng(seed);
   const themesA = rng.shuffle(['market', 'street', 'harbor']);
   const themesB = rng.shuffle(['airbase', 'camp', 'safehouse']);

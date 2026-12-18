@@ -175,8 +175,9 @@ async function playDaily() {
   const recall = recallRaw || matchRecall('', scene);
   const qs = buildQuestions(scene, { n: 10, seed: d.seed + ':q', focus: missedTypes(scene, recall), cbSafe: P().settings.cbSafe });
   // Quitting at any point counts the remaining questions as misses — the scene was already seen.
-  let answers = recallRaw ? await askQuestions(scene, qs, { feedback: 'deferred' }) : null;
-  if (!answers) answers = qs.map((q) => ({ q, value: null, correct: false })); // quitting counts as a miss — the scene was already seen
+  const given = [];
+  let answers = recallRaw ? await askQuestions(scene, qs, { feedback: 'deferred', onAnswer: (a) => given.push(a) }) : null;
+  if (!answers) answers = qs.map((q, k) => given[k] || { q, value: null, correct: false }); // keep given answers; unanswered = miss
   const correct = answers.filter((a) => a.correct).length;
   const grid = answers.map((a) => (a.correct ? '🟩' : '🟥')).join('');
   const rec = { done: true, score: correct, grid, recall: recall.dontKnow ? 0 : recall.hits.size, recallTotal: recall.total, fa: recall.intrusions.length };
@@ -228,7 +229,7 @@ export function decodeChallenge(str) {
     const o = JSON.parse(decodeURIComponent(escape(atob(str))));
     if (!o.s || !o.t || !THEME_MAP[String(o.t)] || String(o.t) === 'kim') return null; // only real scene themes
     return { seed: String(o.s).slice(0, 80), theme: String(o.t), count: Math.max(4, Math.min(14, Number(o.c) || 8)),
-      maxPerType: Math.max(1, Math.min(2, Number(o.m) || 1)), score: Number(o.sc) || 0, total: Number(o.of) || 10,
+      maxPerType: Math.max(1, Math.min(2, Number(o.m) || 1)), score: Math.max(0, Math.min(10, Math.round(Number(o.sc)) || 0)), total: Math.max(1, Math.min(10, Math.round(Number(o.of)) || 10)),
       from: String(o.n || 'A friend').slice(0, 16), label: String(o.l || 'Challenge').slice(0, 40) };
   } catch { return null; }
 }
@@ -260,7 +261,7 @@ export function challengeIntro(ch) {
       const correct = answers.filter((a) => a.correct).length;
       updateRatings(answers, recall);
       const res = applyRun({ xp: xpFor(answers, recall), correct, total: answers.length, recallHits: recall.hits.size, recallIntrusions: recall.intrusions.length, ...trickStats(answers) });
-      const verdict = correct > ch.score ? `You beat ${esc(ch.from)}!` : correct === ch.score ? `Dead heat with ${esc(ch.from)}.` : `${esc(ch.from)} wins this one.`;
+      const verdict = correct > ch.score ? `You beat ${ch.from}!` : correct === ch.score ? `Dead heat with ${ch.from}.` : `${ch.from} wins this one.`; // debrief() escapes it
       debrief({ eyebrow: verdict, correct, total: answers.length, answers, recall, res,
         primary: { label: 'Send it back', act: () => shareChallenge(ch, correct, answers.length) },
         secondary: [{ label: 'Back to base', act: () => go('hq') }] });

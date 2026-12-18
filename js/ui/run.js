@@ -51,9 +51,16 @@ export async function glimpse(scene, { title = 'RECON', subtitle = '', ms = 1000
   const sh = $('.shutter', stage); sh.classList.add('flash');
   sfx.shutter(); haptic('medium');
   const bar = $('.timer > i', s);
-  bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, easing: 'linear', fill: 'forwards' });
+  const anim = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, easing: 'linear', fill: 'forwards' });
   const tnum = $('#tnum', s);
-  const t0 = performance.now();
+  let t0 = performance.now();
+  // Locking the phone / switching apps pauses the clock, so a player always gets the full viewing time.
+  let hiddenAt = null;
+  const onVis = () => {
+    if (document.hidden) { hiddenAt = performance.now(); anim.pause(); }
+    else if (hiddenAt !== null) { t0 += performance.now() - hiddenAt; hiddenAt = null; anim.play(); }
+  };
+  document.addEventListener('visibilitychange', onVis);
   let lastShown = Math.round(ms / 1000);
   await new Promise((resolve) => {
     const tick = () => {
@@ -63,10 +70,12 @@ export async function glimpse(scene, { title = 'RECON', subtitle = '', ms = 1000
         lastShown = secs; tnum.textContent = secs;
         if (secs <= 3 && secs > 0) { sfx.tick(); tnum.style.color = 'var(--red)'; pop(tnum); }
       }
+      if (hiddenAt !== null) { requestAnimationFrame(tick); return; }
       if (left <= 0) resolve(); else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
+  document.removeEventListener('visibilitychange', onVis);
   // hide
   stage.innerHTML = '<div class="static"></div><div class="shutter flash"></div>';
   tnum.textContent = '0';
@@ -164,8 +173,10 @@ export function askQuestions(scene, questions, { feedback = 'instant', confidenc
     const bar = $('.progress > i', s);
     const comboEl = $('#combo', s);
     let fb = null;
+    let busy = false; // blocks a second tap while an answer is being committed
 
     const render = () => {
+      busy = false;
       const q = questions[i];
       const t0 = performance.now();
       bar.style.width = `${(i / questions.length) * 100}%`;
@@ -237,6 +248,7 @@ export function askQuestions(scene, questions, { feedback = 'instant', confidenc
         sfx.select();
         if (feedback === 'instant') return showInstant(btn, value);
         if (confidence) return askConfidence(btn, value);
+        if (busy) return; busy = true;
         $$('[data-v]', body).forEach((b) => b.classList.toggle('picked', b === btn));
         setTimeout(() => finish(value, true), 180);
       },
